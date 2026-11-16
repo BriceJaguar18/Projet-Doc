@@ -387,6 +387,23 @@ h4 {
   color: #5b21b6;
   font-size: 14px;
 }
+.banner-link {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.login-both {
+  display: grid;
+  gap: 6px;
+}
+.login-both .btn {
+  white-space: normal;
+}
 .banner-offline {
   background: var(--retard);
   color: #fff;

@@ -12,6 +12,17 @@ export function Login({ auth, store }: { auth: AuthApi; store: Store }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [popupBlocked, setPopupBlocked] = useState(false);
+
+  /** Démo : cet onglet devient l'écran Service, une nouvelle fenêtre l'écran Cuisine. */
+  const openBoth = () => {
+    const win = window.open(`${location.href.split('#')[0]}#/cuisine`, '_blank');
+    if (!win) {
+      setPopupBlocked(true);
+      return;
+    }
+    choose('service');
+  };
 
   const choose = (r: Role) => {
     if (demo) {
@@ -62,6 +73,20 @@ export function Login({ auth, store }: { auth: AuthApi; store: Store }) {
             </button>
           ))}
         </div>
+
+        {demo && (
+          <div className="login-both">
+            <button className="btn btn-lg btn-outline" onClick={openBoth} data-testid="open-both">
+              Ouvrir les deux écrans (Service ici, Cuisine dans une nouvelle fenêtre)
+            </button>
+            {popupBlocked && (
+              <p className="muted small">
+                Le navigateur a bloqué la nouvelle fenêtre. Ouvrez cette page une deuxième fois et choisissez « Tablette
+                Cuisine ».
+              </p>
+            )}
+          </div>
+        )}
 
         {role && !demo && (
           <form

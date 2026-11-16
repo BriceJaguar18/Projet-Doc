@@ -14,7 +14,7 @@ export function Clock() {
 }
 
 export function TopBar(props: { title: string; children?: ReactNode }) {
-  const { store, connection } = useKiosk();
+  const { store, connection, auth } = useKiosk();
   return (
     <>
       <header className="topbar">
@@ -32,7 +32,17 @@ export function TopBar(props: { title: string; children?: ReactNode }) {
       </header>
       {store.kind === 'demo' && (
         <div className="banner banner-demo">
-          MODE DÉMO — les données restent sur cet appareil (synchronisation entre onglets uniquement).
+          MODE DÉMO — les données restent sur cet appareil (synchronisation entre fenêtres uniquement).{' '}
+          <button
+            type="button"
+            className="banner-link"
+            onClick={() => {
+              void auth.signOut();
+              location.hash = '';
+            }}
+          >
+            Changer d'écran
+          </button>
         </div>
       )}
       {connection === 'offline' && (
