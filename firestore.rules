@@ -40,5 +40,10 @@ service cloud.firestore {
       allow read: if isKiosque();
       allow write: if isService();
     }
+
+    // Fichier clients (noms proposés à la saisie) : tablette Service uniquement
+    match /customers/{customerId} {
+      allow read, write: if isService();
+    }
   }
 }

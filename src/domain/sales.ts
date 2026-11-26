@@ -96,6 +96,42 @@ export function summarizeSales(orders: Order[]): SalesSummary {
 }
 
 /* ------------------------------------------------------------------ */
+/* Vue par commande                                                     */
+/* ------------------------------------------------------------------ */
+
+export type OrderSortKey = 'heure' | 'client' | 'origine' | 'total' | 'payee';
+export type SortDir = 'asc' | 'desc';
+
+/** Sens de tri proposé au premier appui sur une colonne (les montants : du plus grand au plus petit). */
+export const DEFAULT_DIR: Record<OrderSortKey, SortDir> = {
+  heure: 'asc',
+  client: 'asc',
+  origine: 'asc',
+  total: 'desc',
+  payee: 'asc',
+};
+
+/** Trie les commandes ; à égalité, par heure de retrait. */
+export function sortOrders(orders: Order[], key: OrderSortKey, dir: SortDir): Order[] {
+  const cmp = (a: Order, b: Order): number => {
+    switch (key) {
+      case 'client':
+        return a.customerName.localeCompare(b.customerName, 'fr', { sensitivity: 'base' });
+      case 'origine':
+        return a.origin.localeCompare(b.origin, 'fr', { sensitivity: 'base' });
+      case 'total':
+        return orderTotal(a) - orderTotal(b);
+      case 'payee':
+        return Number(a.paid) - Number(b.paid);
+      default:
+        return 0;
+    }
+  };
+  const sign = dir === 'asc' ? 1 : -1;
+  return [...orders].sort((a, b) => sign * cmp(a, b) || sign * byPickup(a, b));
+}
+
+/* ------------------------------------------------------------------ */
 /* Services (midi / soir)                                              */
 /* ------------------------------------------------------------------ */
 
@@ -170,7 +206,7 @@ export function orderLabel(o: Order): string {
 
 export function salesCsv(
   orders: Order[],
-  meta: { date: string; periodLabel: string; exportedAt: Date },
+  meta: { date: string; periodLabel: string; exportedAt: Date; sort?: { key: OrderSortKey; dir: SortDir } },
 ): string {
   const sum = summarizeSales(orders);
   const out: string[] = [];
@@ -211,7 +247,8 @@ export function salesCsv(
 
   out.push(row('DÉTAIL DES COMMANDES'));
   out.push(row('Heure de retrait', 'Client', 'Origine', 'Articles', 'Total (€)', 'Payée', 'Récupérée'));
-  for (const o of [...orders].sort(byPickup)) {
+  const detail = meta.sort ? sortOrders(orders, meta.sort.key, meta.sort.dir) : [...orders].sort(byPickup);
+  for (const o of detail) {
     out.push(
       row(
         o.pickupTime,

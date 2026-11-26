@@ -108,9 +108,17 @@ describe('charge et quotas (total de pizzas, toutes tailles)', () => {
   ];
 
   it('compte toutes les pizzas d’un créneau, avec le détail G / P', () => {
-    expect(slotLoad(orders, '19:10')).toEqual({ total: 4, G: 2, P: 2 });
-    expect(slotLoad(orders, '19:20')).toEqual({ total: 1, G: 0, P: 1 });
-    expect(slotLoad(orders, '19:10', 'a')).toEqual({ total: 1, G: 0, P: 1 });
+    expect(slotLoad(orders, '19:10')).toEqual({ total: 4, G: 2, P: 2, busy: 4, ready: 0 });
+    expect(slotLoad(orders, '19:20')).toEqual({ total: 1, G: 0, P: 1, busy: 1, ready: 0 });
+    expect(slotLoad(orders, '19:10', 'a')).toEqual({ total: 1, G: 0, P: 1, busy: 1, ready: 0 });
+  });
+
+  it('une pizza prête libère sa place mais reste dans le récapitulatif G / P', () => {
+    const withReady = [
+      order('a', '19:10', [pizza('1', 'G', 'prete'), pizza('2', 'G', 'four'), pizza('3', 'P', 'prete')]),
+      order('b', '19:15', [pizza('4', 'P', 'four')], { collected: true }),
+    ];
+    expect(slotLoad(withReady, '19:10')).toEqual({ total: 4, G: 2, P: 2, busy: 1, ready: 3 });
   });
 
   it('compte une pizza reportée dans son propre créneau', () => {
@@ -136,6 +144,33 @@ describe('charge et quotas (total de pizzas, toutes tailles)', () => {
 });
 
 describe('report automatique sur le créneau suivant', () => {
+  it('les places libérées par des pizzas prêtes sont reproposées', () => {
+    const full = [order('a', '19:10', ['1', '2', '3', '4', '5'].map((id) => pizza(id, 'G', 'prete')))];
+    const plan = planPizzas({
+      orders: full,
+      settings: { ...DEFAULT_SETTINGS, defaultQuota: 5 },
+      dayQuotas: {},
+      requestedTime: '19:15',
+      pizzas: [{ id: 'x1' }, { id: 'x2' }],
+    });
+    expect(plan.shifted).toBe(false);
+    expect(plan.freeInRequested).toBe(5);
+  });
+
+  it('en modification, une pizza déjà prête garde son créneau sans y prendre de place', () => {
+    const plan = planPizzas({
+      orders: [order('z', '19:10', ['1', '2', '3', '4'].map((id) => pizza(id, 'G')))],
+      settings: { ...DEFAULT_SETTINGS, defaultQuota: 5 },
+      dayQuotas: {},
+      requestedTime: '19:10',
+      pizzas: [{ id: 'old', done: true }, { id: 'new' }],
+      pinned: { old: '19:10' },
+      excludeOrderId: 'mine',
+    });
+    expect(plan.slots).toEqual({ old: '19:10', new: '19:10' });
+    expect(plan.shifted).toBe(false);
+  });
+
   const settings = { ...DEFAULT_SETTINGS, defaultQuota: 5 };
   // 19:10 : 4 pizzas déjà prévues → 1 place. 19:20 : 5 → complet. 19:30 : vide.
   const orders = [

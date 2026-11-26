@@ -4,6 +4,7 @@ import { PriceInput, Segmented, Stepper, TopBar } from '../../components/ui';
 import type { Base, MenuPizza, OpeningRange, PricedItem, Settings } from '../../domain/types';
 import { navigate } from '../../hooks/useHashRoute';
 import { DemoTools } from '../DemoTools';
+import { CustomersCard } from './CustomersCard';
 
 /** Édition d'une liste de textes (suppléments, boissons...). */
 function ListEditor(props: { items: string[]; onChange: (items: string[]) => void; placeholder: string }) {
@@ -336,6 +337,8 @@ export function SettingsScreen() {
             placeholder="Nouveau dessert"
           />
         </section>
+
+        <CustomersCard />
 
         <section className="card">
           <h2>Cette tablette</h2>

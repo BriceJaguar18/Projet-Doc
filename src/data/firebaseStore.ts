@@ -13,6 +13,7 @@ import {
   deleteField,
   doc,
   getDocs,
+  increment,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
@@ -21,11 +22,14 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
+  type WriteBatch,
 } from 'firebase/firestore';
 import { KIOSK_ACCOUNTS, firebaseConfig } from '../config/firebase-config';
 import { withDefaults } from '../domain/defaultSettings';
-import type { DayQuotas, Order, Role, Settings } from '../domain/types';
+import { customerKey, normalizeName } from '../domain/customers';
+import type { Customer, DayQuotas, Order, Role, Settings } from '../domain/types';
 import { PIZZA_CONTENT_FIELDS, type AuthApi, type ConnectionState, type DaySnapshot, type Store } from './store';
 
 /**
@@ -73,6 +77,12 @@ export function createFirebase(): { store: Store; auth: AuthApi } {
   /* ------------------------------ Données ------------------------------ */
 
   const orderRef = (id: string) => doc(db, 'orders', id);
+
+  /** Ajoute (ou met à jour) le client dans le fichier clients, dans la même écriture que la commande. */
+  const recordCustomer = (batch: WriteBatch, name: string, date: string) => {
+    const key = customerKey(name);
+    batch.set(doc(db, 'customers', key), { key, name: name.trim(), orders: increment(1), lastDate: date }, { merge: true });
+  };
 
   const store: Store = {
     kind: 'firebase',
@@ -126,7 +136,22 @@ export function createFirebase(): { store: Store; auth: AuthApi } {
       return () => connListeners.delete(cb);
     },
 
-    createOrder: (order) => setDoc(orderRef(order.id), order),
+    createOrder(order) {
+      const batch = writeBatch(db);
+      batch.set(orderRef(order.id), order);
+      recordCustomer(batch, order.customerName, order.serviceDate);
+      return batch.commit();
+    },
+
+    subscribeCustomers(cb) {
+      return onSnapshot(
+        collection(db, 'customers'),
+        (snap) => cb(snap.docs.map((d) => d.data() as Customer)),
+        (err) => console.error('Lecture du fichier clients impossible', err),
+      );
+    },
+
+    deleteCustomer: (key) => deleteDoc(doc(db, 'customers', key)),
 
     updateOrder(prev, next) {
       // Mise à jour champ par champ : on ne touche jamais au statut d'une pizza existante,
@@ -151,7 +176,12 @@ export function createFirebase(): { store: Store; auth: AuthApi } {
       for (const id of Object.keys(prev.pizzas)) {
         if (!next.pizzas[id]) updates[`pizzas.${id}`] = deleteField();
       }
-      return updateDoc(orderRef(prev.id), updates);
+      const batch = writeBatch(db);
+      batch.update(orderRef(prev.id), updates);
+      if (normalizeName(prev.customerName) !== normalizeName(next.customerName)) {
+        recordCustomer(batch, next.customerName, next.serviceDate);
+      }
+      return batch.commit();
     },
 
     deleteOrder: (id) => deleteDoc(orderRef(id)),

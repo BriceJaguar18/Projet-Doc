@@ -109,7 +109,7 @@ export function KitchenScreen() {
                   {slot} – {fromMinutes(toMinutes(slot) + 10)}
                 </span>
                 <small>
-                  {load.total}/{quota} pizzas · {load.G} G · {load.P} P
+                  {load.busy}/{quota} pizzas · {load.G} G · {load.P} P{load.ready > 0 ? ` · ${load.ready} prête(s)` : ''}
                 </small>
               </h2>
               <div className="ticket-stack">

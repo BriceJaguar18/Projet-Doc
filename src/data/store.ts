@@ -1,4 +1,4 @@
-import type { DayQuotas, Order, PizzaStatus, Role, Settings } from '../domain/types';
+import type { Customer, DayQuotas, Order, PizzaStatus, Role, Settings } from '../domain/types';
 
 export interface DaySnapshot {
   orders: Order[];
@@ -20,8 +20,15 @@ export interface Store {
   kind: 'demo' | 'firebase';
   subscribeDay(serviceDate: string, cb: (s: DaySnapshot) => void): () => void;
   subscribeConnection(cb: (c: ConnectionState) => void): () => void;
+  /** Fichier clients (tablette Service uniquement). */
+  subscribeCustomers(cb: (customers: Customer[]) => void): () => void;
+  deleteCustomer(key: string): Promise<void>;
+  /** Enregistre la commande et met à jour le client dans le fichier clients. */
   createOrder(order: Order): Promise<void>;
-  /** Met à jour le contenu d'une commande sans écraser les statuts des pizzas. */
+  /**
+   * Met à jour le contenu d'une commande sans écraser les statuts des pizzas.
+   * Si le nom du client change, le nouveau nom rejoint le fichier clients.
+   */
   updateOrder(prev: Order, next: Order): Promise<void>;
   deleteOrder(orderId: string): Promise<void>;
   setPizzaStatuses(orderId: string, pizzaIds: string[], status: PizzaStatus): Promise<void>;

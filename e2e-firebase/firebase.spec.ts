@@ -87,6 +87,12 @@ test('synchronisation Service ↔ Cuisine via Firestore', async ({ browser }) =>
   await expect(service.getByTestId('order-Durand')).toHaveClass(/collected/);
   await expect(service.getByTestId('order-Durand').getByTestId('order-total')).toHaveText(/13,00/);
 
+  // Le client a rejoint le fichier clients : son nom est proposé à la commande suivante.
+  await service.getByTestId('new-order').click();
+  await service.getByTestId('input-name').fill('dur');
+  await expect(service.getByTestId('name-suggestions')).toContainText('Durand');
+  await service.getByRole('button', { name: 'Annuler' }).click();
+
   // Récapitulatif des ventes à partir des données du cloud.
   await service.getByTestId('open-sales').click();
   await expect(service.getByTestId('sales-total')).toHaveText(/13,00/);
@@ -163,6 +169,12 @@ test('règles de sécurité : la cuisine ne modifie que les pizzas', async () =>
   expect(paid.status).toBe(403);
   const del = await fetch(`${DB}/orders/regles`, { method: 'DELETE', headers: auth(cuisineToken) });
   expect(del.status).toBe(403);
+
+  // Le fichier clients n'est accessible qu'au comptoir.
+  const clientsService = await fetch(`${DB}/customers`, { headers: auth(serviceToken) });
+  expect(clientsService.status).toBe(200);
+  const clientsCuisine = await fetch(`${DB}/customers`, { headers: auth(cuisineToken) });
+  expect(clientsCuisine.status).toBe(403);
 
   // Sans compte : rien n'est lisible.
   const anon = await fetch(`${DB}/orders/regles`);

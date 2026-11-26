@@ -543,6 +543,10 @@ h4 {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+.slot-ready {
+  color: #15803d;
+  font-weight: 700;
+}
 .slot.level-libre {
   background: #ecfdf3;
 }
@@ -1068,6 +1072,72 @@ h4 {
   margin: 0;
 }
 
+/* ------------------------- Clients (auto-complétion) ------------------------- */
+
+.name-field {
+  position: relative;
+}
+.suggestions {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 2px solid #1d4ed8;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+}
+.suggestions button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font-size: 19px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.suggestions button:hover,
+.suggestions button:focus-visible {
+  background: #eef2ff;
+}
+.suggestions small {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.customer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 4px 16px;
+}
+.customer-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.customer-name {
+  font-weight: 700;
+}
+.customer-list .btn {
+  margin-left: auto;
+}
+
 /* -------------------------------- Prix -------------------------------- */
 
 .price,
@@ -1427,6 +1497,50 @@ h4 {
   font-weight: 800;
   border-bottom: 0;
   border-top: 3px solid var(--primary);
+}
+
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.sort-btn.on {
+  color: var(--text);
+}
+.sort-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+.sort-arrow {
+  font-size: 11px;
+}
+th.num .sort-btn {
+  flex-direction: row-reverse;
+}
+.orders-table td {
+  vertical-align: top;
+}
+.orders-table .articles {
+  font-size: 14px;
+  color: var(--muted);
+  min-width: 220px;
+}
+.orders-table .strong {
+  font-weight: 700;
+}
+.orders-table .unpaid {
+  color: #b45309;
+  font-weight: 700;
 }
 
 /* -------------------------------- Login -------------------------------- */

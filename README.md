@@ -5,7 +5,10 @@ Application pour **2 tablettes synchronisées en temps réel** :
 - **Écran Service** (comptoir) : prise de commande avec prix et total, planning par créneaux de 10 min (nombre
   maximum de pizzas, report automatique sur le créneau suivant, bouton « Forcer »), suivi coloré, validation
   « Prête », paiement, retrait, alertes de retard.
-- **Ventes** : récapitulatif par service (midi, soir, journée) et export d'un fichier tableur.
+- **Ventes** : récapitulatif par service (midi, soir, journée), par article ou par commande (triable), et export
+  d'un fichier tableur.
+- **Fichier clients** : les noms des clients déjà venus sont proposés pendant la saisie.
+- **Planning** : dès qu'une pizza est prête, sa place sur le créneau se libère (le récapitulatif reste affiché).
 - **Écran Cuisine** (pizzaiolo) : « Lancer préparation » et « Au four », avec retour arrière.
 
 | Écran Service | Écran Cuisine |
@@ -29,7 +32,7 @@ Application pour **2 tablettes synchronisées en temps réel** :
   synchronisées entre les onglets d'un même appareil. Pratique pour montrer l'application.
 
 ```
-src/domain/       règles métier (statuts par rôle, créneaux, report, retards), prix, ventes + réglages par défaut
+src/domain/       règles métier (statuts par rôle, créneaux, report, retards), prix, ventes, clients + réglages
 src/data/         accès aux données : firebaseStore (production) et demoStore (démo), même interface
 src/screens/      écrans Service, Cuisine, Ventes, Réglages, Connexion
 tests/            tests unitaires (vitest)

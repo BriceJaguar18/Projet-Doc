@@ -25,6 +25,9 @@ test('captures de la documentation', async ({ context }) => {
 
   await service.bringToFront();
   await service.getByTestId('new-order').click();
+  await service.getByTestId('input-name').fill('m');
+  await expect(service.getByTestId('name-suggestions')).toBeVisible();
+  await service.screenshot({ path: 'docs/captures/clients.png' });
   await service.getByTestId('input-name').fill('Garcia');
   await service.getByTestId('pick-19:20').click();
   for (const name of ['Margherita', 'Orientale', 'Reine']) await service.locator('.menu-btn', { hasText: name }).click();
@@ -40,4 +43,7 @@ test('captures de la documentation', async ({ context }) => {
   await service.getByTestId('open-sales').click();
   await expect(service.getByTestId('sales-table')).toBeVisible();
   await service.screenshot({ path: 'docs/captures/ventes.png' });
+  await service.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Par commande' }).click();
+  await service.getByRole('button', { name: /^Total/ }).click();
+  await service.screenshot({ path: 'docs/captures/ventes-commandes.png' });
 });

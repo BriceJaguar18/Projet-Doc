@@ -113,3 +113,15 @@ export interface Settings {
 
 /** Quotas modifiés à la main pour un jour donné : créneau → nombre max de pizzas. */
 export type DayQuotas = Record<string, number>;
+
+/** Client connu, enregistré automatiquement à chaque commande (pour proposer son nom à la saisie). */
+export interface Customer {
+  /** Identifiant : nom sans majuscules ni accents (« Élodie Martin » → « elodie martin »). */
+  key: string;
+  /** Nom tel qu'il a été saisi la dernière fois. */
+  name: string;
+  /** Nombre de commandes passées. */
+  orders: number;
+  /** Date de la dernière commande, AAAA-MM-JJ. */
+  lastDate: string;
+}

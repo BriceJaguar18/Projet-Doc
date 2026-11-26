@@ -18,6 +18,7 @@ import {
   toMinutes,
 } from '../../domain/rules';
 import type { MenuPizza, Order, OtherCategory, OtherItem, Pizza } from '../../domain/types';
+import { CustomerNameInput } from './CustomerNameInput';
 import { PizzaEditor } from './PizzaEditor';
 
 interface Draft {
@@ -79,7 +80,7 @@ export function OrderForm({ initial, onClose }: { initial: Order | null; onClose
 
   /** Places libres sur un créneau, sans compter cette commande. */
   const freeIn = (slot: string) =>
-    quotaFor(slot, settings, dayQuotas) - slotLoad(orders, slot, initial?.id ?? undefined).total;
+    quotaFor(slot, settings, dayQuotas) - slotLoad(orders, slot, initial?.id ?? undefined).busy;
 
   // En modification, une pizza déjà lancée en cuisine garde son créneau.
   const pinned: Record<string, string> = {};
@@ -89,7 +90,18 @@ export function OrderForm({ initial, onClose }: { initial: Order | null; onClose
     }
   }
   const planArgs = draft.pickupTime
-    ? { orders, settings, dayQuotas, requestedTime: draft.pickupTime, pizzas: draft.pizzas, pinned, excludeOrderId: initial?.id }
+    ? {
+        orders,
+        settings,
+        dayQuotas,
+        requestedTime: draft.pickupTime,
+        pizzas: draft.pizzas.map((p) => ({
+          id: p.id,
+          done: !!initial && (initial.collected || initial.pizzas[p.id]?.status === 'prete'),
+        })),
+        pinned,
+        excludeOrderId: initial?.id,
+      }
     : null;
   const plan = planArgs ? planPizzas(planArgs) : null;
   const forcedPlan = planArgs ? planPizzas({ ...planArgs, force: true }) : null;
@@ -200,14 +212,7 @@ export function OrderForm({ initial, onClose }: { initial: Order | null; onClose
           <section className="form-section form-grid-2">
             <div>
               <h3>Nom du client</h3>
-              <input
-                className="input-lg"
-                placeholder="Nom"
-                value={draft.customerName}
-                autoComplete="off"
-                onChange={(e) => set({ customerName: e.target.value })}
-                data-testid="input-name"
-              />
+              <CustomerNameInput value={draft.customerName} onChange={(customerName) => set({ customerName })} />
             </div>
             <div>
               <h3>Origine</h3>
@@ -395,7 +400,7 @@ export function OrderForm({ initial, onClose }: { initial: Order | null; onClose
             ) : plan && need > 0 ? (
               <span className="capacity-ok">
                 Créneau {plan.requestedSlot} : {quotaFor(plan.requestedSlot, settings, dayQuotas) - freeIn(plan.requestedSlot) + need}/
-                {quotaFor(plan.requestedSlot, settings, dayQuotas)} pizzas avec cette commande
+                {quotaFor(plan.requestedSlot, settings, dayQuotas)} places occupées avec cette commande
               </span>
             ) : (
               <span className="muted">{need} pizza(s)</span>

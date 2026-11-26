@@ -151,19 +151,33 @@ export function countBySize(pizzas: Iterable<Pick<Pizza, 'size'>>): SizeCount {
 }
 
 export interface SlotLoad extends SizeCount {
-  /** Nombre total de pizzas, toutes tailles confondues. */
+  /** Récapitulatif : toutes les pizzas du créneau, prêtes comprises (G + P). */
   total: number;
+  /**
+   * Places occupées : pizzas pas encore prêtes. C'est ce nombre qui compte pour la capacité :
+   * dès qu'une pizza est validée « Prête », sa place se libère pour de nouvelles commandes.
+   */
+  busy: number;
+  /** Pizzas déjà prêtes (ou récupérées). */
+  ready: number;
 }
 
-/** Pizzas déjà prévues sur un créneau (total, et détail grandes / petites pour information). */
+/** Une pizza prête, ou d'une commande déjà récupérée, ne prend plus de place sur le créneau. */
+export function isPizzaDone(order: Order, p: Pizza): boolean {
+  return p.status === 'prete' || order.collected;
+}
+
+/** Pizzas d'un créneau : récapitulatif (G / P, total), places occupées et pizzas prêtes. */
 export function slotLoad(orders: Order[], slot: string, excludeOrderId?: string): SlotLoad {
-  const load: SlotLoad = { total: 0, G: 0, P: 0 };
+  const load: SlotLoad = { total: 0, G: 0, P: 0, busy: 0, ready: 0 };
   for (const o of orders) {
     if (o.id === excludeOrderId) continue;
     for (const p of Object.values(o.pizzas)) {
       if (pizzaSlot(o, p) !== slot) continue;
       load.total += 1;
       load[p.size] += 1;
+      if (isPizzaDone(o, p)) load.ready += 1;
+      else load.busy += 1;
     }
   }
   return load;
@@ -207,7 +221,8 @@ export function planPizzas(args: {
   settings: Settings;
   dayQuotas: DayQuotas;
   requestedTime: string;
-  pizzas: Array<Pick<Pizza, 'id'>>;
+  /** `done` : pizza déjà prête, elle garde son créneau sans y occuper de place. */
+  pizzas: Array<Pick<Pizza, 'id'> & { done?: boolean }>;
   pinned?: Record<string, string>;
   excludeOrderId?: string;
   force?: boolean;
@@ -217,7 +232,7 @@ export function planPizzas(args: {
   const others = args.orders.filter((o) => o.id !== args.excludeOrderId);
   const added = new Map<string, number>();
   const free = (slot: string) =>
-    quotaFor(slot, settings, dayQuotas) - slotLoad(others, slot).total - (added.get(slot) ?? 0);
+    quotaFor(slot, settings, dayQuotas) - slotLoad(others, slot).busy - (added.get(slot) ?? 0);
   const take = (slot: string) => added.set(slot, (added.get(slot) ?? 0) + 1);
 
   const freeInRequested = free(requestedSlot);
@@ -225,7 +240,7 @@ export function planPizzas(args: {
   for (const p of pizzas) {
     if (pinned[p.id]) {
       slots[p.id] = pinned[p.id];
-      take(pinned[p.id]);
+      if (!p.done) take(pinned[p.id]);
     }
   }
 

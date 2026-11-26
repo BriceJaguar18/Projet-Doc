@@ -92,6 +92,9 @@ test('commande synchronisée entre Service et Cuisine, du four au retrait', asyn
   await rows.first().getByRole('button', { name: 'Prête ✓' }).click();
   await expect(rows.first()).toHaveCSS('background-color', COLORS.prete);
   await expect(kp.first()).toHaveAttribute('data-status', 'prete');
+  // La place de la pizza prête est libérée ; le récapitulatif G / P reste affiché.
+  await expect(service.getByTestId('slot-19:10').locator('.slot-count')).toHaveText('1/5');
+  await expect(service.getByTestId('slot-19:10')).toContainText('1 G · 1 P · 1✓');
 
   // --- Deuxième pizza avec les boutons groupés ---
   await kp.nth(1).getByRole('button', { name: 'Lancer préparation' }).click();
@@ -99,6 +102,8 @@ test('commande synchronisée entre Service et Cuisine, du four au retrait', asyn
   await rows.nth(1).getByRole('button', { name: 'Prête ✓' }).click();
   // Toutes les pizzas prêtes : le ticket quitte l'écran cuisine.
   await expect(ticket).toHaveCount(0);
+  await expect(service.getByTestId('slot-19:10').locator('.slot-count')).toHaveText('0/5');
+  await expect(service.getByTestId('slot-19:10')).toContainText('1 G · 1 P · 2✓');
 
   // --- Payée → nom barré ---
   await card.getByRole('button', { name: 'Payée ?' }).click();
@@ -217,6 +222,18 @@ test('récapitulatif des ventes et export du fichier', async ({ context }) => {
   await expect(service.getByText('Aucune commande sur cette période.')).toBeVisible();
   await service.getByRole('button', { name: /Soir/ }).click();
 
+  // Contrôle commande par commande, triable par colonne.
+  await service.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Par commande' }).click();
+  const lines = service.getByTestId('order-line');
+  await expect(lines).toHaveCount(2);
+  await expect(lines.first()).toContainText('Martin');
+  await expect(lines.first()).toContainText('G Reine (+Chèvre) · G Reine · 1× Coca-Cola');
+  await service.getByRole('button', { name: /^Total/ }).click(); // du plus grand au plus petit
+  await expect(lines.first()).toContainText('27,00');
+  await service.getByRole('button', { name: /^Total/ }).click(); // puis l'inverse
+  await expect(lines.first()).toContainText('Bernard');
+  await expect(lines.first()).toContainText('12,00');
+
   const [file] = await Promise.all([service.waitForEvent('download'), service.getByTestId('export-sales').click()]);
   expect(file.suggestedFilename()).toBe('ventes-2026-11-03-soir.csv');
   const csv = (await import('node:fs')).readFileSync(await file.path(), 'utf8');
@@ -226,6 +243,55 @@ test('récapitulatif des ventes et export du fichier', async ({ context }) => {
   expect(csv).toContain('Suppléments;Chèvre;;1;1,50;1,50');
   expect(csv).toContain('Desserts;Tiramisu;;1;4,00;4,00');
   expect(csv).toContain('19:30;Bernard;Comptoir;P Margherita · 1× Tiramisu;12,00;Non;Non');
+  // Le détail des commandes du fichier suit le tri affiché (montant croissant).
+  expect(csv.indexOf('19:30;Bernard')).toBeLessThan(csv.indexOf('19:10;Martin'));
+});
+
+test('fichier clients : le nom est proposé pendant la saisie', async ({ context }) => {
+  const { service } = await openScreens(context);
+
+  for (const [name, slot] of [
+    ['Élodie Martin', '19:10'],
+    ['Dupont', '19:20'],
+    ['Dupuis', '19:30'],
+  ]) {
+    await service.getByTestId('new-order').click();
+    await service.getByTestId('input-name').fill(name);
+    await service.getByTestId(`pick-${slot}`).click();
+    await addPizza(service, 'Margherita');
+    await service.getByTestId('submit-order').click();
+    await expect(service.getByTestId(`order-${name}`)).toBeVisible();
+  }
+
+  // Nouvelle commande : « dup » propose Dupont et Dupuis, sans tenir compte des majuscules.
+  await service.getByTestId('new-order').click();
+  await service.getByTestId('input-name').fill('dup');
+  const suggestions = service.getByTestId('name-suggestions');
+  await expect(suggestions.getByRole('button')).toHaveCount(2);
+  await expect(suggestions).toContainText('Dupont');
+  await expect(suggestions).toContainText('1 commande · dernière le 03/11/2026');
+  await suggestions.getByRole('button', { name: /Dupuis/ }).click();
+  await expect(service.getByTestId('input-name')).toHaveValue('Dupuis');
+  await expect(suggestions).toHaveCount(0);
+
+  // Sans accent ni début du nom : « elo » retrouve « Élodie Martin ».
+  await service.getByTestId('input-name').fill('elo');
+  await expect(suggestions.getByRole('button')).toHaveCount(1);
+  await service.getByTestId('input-name').press('Enter');
+  await expect(service.getByTestId('input-name')).toHaveValue('Élodie Martin');
+  await service.getByTestId('pick-19:40').click();
+  await addPizza(service, 'Reine');
+  await service.getByTestId('submit-order').click();
+
+  // Réglages : la liste des clients, avec le nombre de commandes, et la possibilité d'en retirer un.
+  await service.getByRole('button', { name: 'Réglages' }).click();
+  const card = service.getByTestId('customers-card');
+  await expect(card).toContainText('Clients (3)');
+  await expect(card.locator('li', { hasText: 'Élodie Martin' })).toContainText('2 commandes');
+  await card.getByRole('button', { name: 'Retirer Dupuis' }).click();
+  await service.getByRole('dialog').getByRole('button', { name: 'Retirer' }).click();
+  await expect(card).toContainText('Clients (2)');
+  await expect(card).not.toContainText('Dupuis');
 });
 
 test('modifier une commande ne remet pas à zéro le travail de la cuisine', async ({ context }) => {

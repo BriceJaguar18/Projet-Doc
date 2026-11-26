@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/domain/defaultSettings';
 import { formatAmount, orderTotal, parsePrice, priceItem, pricePizza } from '../src/domain/pricing';
-import { ordersInPeriod, salesCsv, servicePeriods, summarizeSales } from '../src/domain/sales';
+import { ordersInPeriod, salesCsv, servicePeriods, sortOrders, summarizeSales } from '../src/domain/sales';
 import type { Order, Pizza } from '../src/domain/types';
 
 const settings = DEFAULT_SETTINGS;
@@ -125,5 +125,33 @@ describe('récapitulatif des ventes', () => {
     expect(lines).toContain('Suppléments;Chèvre;;1;1,50;1,50');
     expect(lines).toContain(';TOTAL DES VENTES;;;;44,50');
     expect(lines).toContain('19:10;Soir1;Uber Eats;P Reine · 2× Tiramisu;17,50;Non;Oui');
+  });
+});
+
+describe('ventes par commande', () => {
+  const orders = [
+    order('Bernard', '19:30', [pizza('Margherita', 'P')], [], { paid: false }),
+    order('Martin', '19:10', [pizza('Reine', 'G'), pizza('Reine', 'G')]),
+    order('arnaud', '19:20', [pizza('Saumon', 'G')], [], { origin: 'Uber Eats' }),
+  ];
+  const names = (list: Order[]) => list.map((o) => o.customerName);
+
+  it('trie par heure, client, origine, montant ou paiement', () => {
+    expect(names(sortOrders(orders, 'heure', 'asc'))).toEqual(['Martin', 'arnaud', 'Bernard']);
+    expect(names(sortOrders(orders, 'client', 'asc'))).toEqual(['arnaud', 'Bernard', 'Martin']);
+    expect(names(sortOrders(orders, 'total', 'desc'))).toEqual(['Martin', 'arnaud', 'Bernard']);
+    expect(names(sortOrders(orders, 'origine', 'asc'))).toEqual(['Martin', 'Bernard', 'arnaud']);
+    expect(names(sortOrders(orders, 'payee', 'asc'))).toEqual(['Bernard', 'Martin', 'arnaud']);
+  });
+
+  it('le détail du fichier suit le tri choisi', () => {
+    const csv = salesCsv(orders, {
+      date: '2026-11-10',
+      periodLabel: 'Journée complète',
+      exportedAt: new Date(2026, 10, 10, 22, 45),
+      sort: { key: 'total', dir: 'desc' },
+    });
+    const detail = csv.slice(csv.indexOf('DÉTAIL DES COMMANDES')).split('\r\n').slice(2, 5);
+    expect(detail.map((l) => l.split(';')[1])).toEqual(['Martin', 'arnaud', 'Bernard']);
   });
 });

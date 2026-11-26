@@ -27,7 +27,12 @@ Deux tablettes, toujours synchronisées : ce qui est touché sur l'une apparaît
 ### Prendre une commande
 
 1. **+ Nouvelle commande**.
-2. **Nom du client**, puis **Origine** (Comptoir, Téléphone, Uber Eats, Delicity…).
+2. **Nom du client** : dès les premières lettres, les clients déjà venus sont proposés sous le champ (sans tenir
+   compte des accents ni des majuscules, les habitués en premier). Touchez le bon nom, ou continuez à taper pour un
+   nouveau client. Puis **Origine** (Comptoir, Téléphone, Uber Eats, Delicity…).
+
+   ![Noms proposés pendant la saisie](captures/clients.png)
+
 3. **Heure de retrait** : touchez l'heure demandée par le client. Sous chaque heure, le nombre de places restantes
    (toutes tailles confondues). Vert : la commande rentre ; orange : elle ne rentre qu'en partie ; rouge : complet.
    Choisissez ensuite :00 ou :05, ou une heure précise.
@@ -62,9 +67,15 @@ avec la nouvelle heure de retrait à annoncer au client (ex. « 2 pizza(s) à 19
 
 ### Le planning (bandeau du haut)
 
-Chaque case = un créneau de 10 minutes, avec les pizzas prévues / le maximum (ex. `3/5`), toutes tailles
-confondues, et en dessous le détail grandes / petites. Vert = libre, jaune = presque plein, orange = plein,
-rouge = dépassé (pizzas forcées).
+Chaque case = un créneau de 10 minutes :
+- en gros, les **places occupées / le maximum** (ex. `3/5`), toutes tailles confondues ;
+- en dessous, le **récapitulatif** de toutes les pizzas du créneau (ex. `4 G · 2 P`) et le nombre de pizzas déjà
+  prêtes (`· 3✓`).
+
+**Dès qu'une pizza est validée « Prête », sa place se libère** : le créneau peut reprendre de nouvelles commandes,
+tandis que le récapitulatif grandes / petites reste affiché. (Si on annule « Prête », la place est reprise.)
+
+Vert = libre, jaune = presque plein, orange = plein, rouge = dépassé (pizzas forcées).
 
 **Rush ou équipe réduite ?** Touchez un créneau et ajustez son maximum avec − / +. « Revenir au défaut » annule.
 
@@ -76,6 +87,10 @@ d'ouverture, délai de pré-alerte, valeurs par défaut Coupée/Olives. Pensez �
 
 Un changement de prix s'applique aux nouvelles commandes ; les commandes déjà passées gardent leur prix.
 
+**Clients** : la liste des clients connus (nom, nombre de commandes, date de la dernière), avec une recherche.
+Chaque commande ajoute ou met à jour le client automatiquement. La croix ✕ retire un nom mal orthographié, ou à la
+demande d'un client ; ses commandes passées ne changent pas. Seul le nom est gardé (ni téléphone ni adresse).
+
 ### Ventes (📊) — à la fin du service
 
 ![Récapitulatif des ventes](captures/ventes.png)
@@ -83,11 +98,18 @@ Un changement de prix s'applique aux nouvelles commandes ; les commandes déjà 
 1. Bouton **📊 Ventes** en haut de l'écran Service.
 2. Choisissez le **jour** (aujourd'hui par défaut) et la **période** : Journée complète, Midi ou Soir
    (d'après les horaires d'ouverture).
-3. L'écran affiche le total des ventes, le nombre de commandes et de pizzas, le panier moyen, les articles vendus
-   (quantité, prix unitaire, total) et la répartition par origine.
+3. L'écran affiche le total des ventes, le nombre de commandes et de pizzas, le panier moyen et la répartition par
+   origine. Choisissez l'**affichage** :
+   - **Par article** : les articles vendus (quantité, prix unitaire, total) ;
+   - **Par commande** : chaque commande sur une ligne (heure de retrait, client, origine, articles, total, payée).
+     Touchez le titre d'une colonne pour trier (par heure, client, origine, montant ou paiement) ; touchez-le à
+     nouveau pour inverser l'ordre. Pratique pour retrouver une commande ou repérer celles non payées.
+
+   ![Ventes par commande, triées par montant](captures/ventes-commandes.png)
+
 4. **⬇ Télécharger le récapitulatif** : enregistre un fichier tableur (`ventes-2026-11-10-soir.csv`) dans le dossier
-   **Téléchargements** de la tablette. Il s'ouvre avec Excel, Numbers ou Google Sheets et contient en plus le
-   détail de chaque commande.
+   **Téléchargements** de la tablette. Il s'ouvre avec Excel, Numbers ou Google Sheets et contient à la fois les
+   articles vendus et le détail de chaque commande (dans l'ordre du tri choisi en affichage « Par commande »).
 
 Toutes les commandes de la période sont comptées, y compris celles non marquées payées (un message en indique le
 nombre et le montant). Une commande supprimée (🗑) n'est pas comptée.
@@ -96,8 +118,8 @@ nombre et le montant). Une commande supprimée (🗑) n'est pas comptée.
 
 ![Écran Cuisine](captures/cuisine.png)
 
-- Une **colonne par créneau de 10 minutes**, la plus urgente à gauche, avec en haut le nombre de pizzas prévues /
-  le maximum.
+- Une **colonne par créneau de 10 minutes**, la plus urgente à gauche, avec en haut les places occupées / le
+  maximum, le détail grandes / petites et le nombre de pizzas déjà prêtes.
 - Si des pizzas d'une commande ont basculé sur le créneau suivant, la commande apparaît dans les deux colonnes,
   chacune avec ses pizzas, et un bandeau orange le rappelle (« Même commande : 1 pizza(s) sur 19:20 »).
 - Chaque pizza indique en gros : taille, nom, base, suppléments (+), retraits (−), **COUPÉE / NON COUPÉE**,

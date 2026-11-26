@@ -53,6 +53,9 @@ Ces règles garantissent que seules les 2 tablettes du kiosque peuvent lire et m
    l'icône « Copier »), et **collez** son contenu.
 4. Cliquez sur **« Publier »**.
 
+> Après une mise à jour de l'application qui modifie `firestore.rules` (dernière modification : ajout du fichier
+> clients), recommencez cette étape pour coller la nouvelle version.
+
 ### 1.4 Activer la connexion par mot de passe
 
 1. Menu de gauche : **Créer (Build) → Authentication** → **Commencer**.
@@ -185,4 +188,6 @@ Supprimez puis recréez son compte comme ci-dessus : elle sera déconnectée dan
 
 **Où sont les données ?**
 Dans Firestore, à Paris. Seuls le nom du client et la commande sont enregistrés (ni téléphone ni paiement).
-Les commandes des jours précédents sont conservées et consultables dans la console Firebase.
+Les commandes des jours précédents sont conservées et consultables dans la console Firebase. Le fichier clients
+ne contient que le nom, le nombre de commandes et la date de la dernière ; un client peut être retiré à tout moment
+(Réglages → Clients), par exemple s'il le demande.

@@ -1,5 +1,6 @@
 import { withDefaults } from '../domain/defaultSettings';
-import type { DayQuotas, Order, Role, Settings } from '../domain/types';
+import { customerKey, normalizeName } from '../domain/customers';
+import type { Customer, DayQuotas, Order, Role, Settings } from '../domain/types';
 import { local, session } from './safeStorage';
 import { mergeOrderContent, type AuthApi, type ConnectionState, type DaySnapshot, type Store } from './store';
 
@@ -16,6 +17,7 @@ interface DemoDb {
   orders: Record<string, Order>;
   settings: Settings | null;
   quotas: Record<string, DayQuotas>;
+  customers?: Record<string, Customer>;
 }
 
 function load(): DemoDb {
@@ -56,8 +58,27 @@ export function createDemoStore(): Store {
     };
   }
 
+  function recordCustomer(db: DemoDb, name: string, date: string) {
+    const key = customerKey(name);
+    const customers = (db.customers ??= {});
+    const prev = customers[key];
+    customers[key] = {
+      key,
+      name: name.trim(),
+      orders: (prev?.orders ?? 0) + 1,
+      lastDate: prev && prev.lastDate > date ? prev.lastDate : date,
+    };
+  }
+
   return {
     kind: 'demo',
+    subscribeCustomers(cb) {
+      const emit = () => cb(Object.values(load().customers ?? {}));
+      listeners.add(emit);
+      emit();
+      return () => listeners.delete(emit);
+    },
+    deleteCustomer: (key) => mutate((db) => void delete db.customers?.[key]),
     subscribeDay(date, cb) {
       const emit = () => cb(snapshot(date));
       listeners.add(emit);
@@ -68,11 +89,18 @@ export function createDemoStore(): Store {
       cb('online');
       return () => {};
     },
-    createOrder: (order) => mutate((db) => void (db.orders[order.id] = order)),
+    createOrder: (order) =>
+      mutate((db) => {
+        db.orders[order.id] = order;
+        recordCustomer(db, order.customerName, order.serviceDate);
+      }),
     updateOrder: (prev, next) =>
       mutate((db) => {
         const current = db.orders[prev.id];
         if (current) db.orders[prev.id] = mergeOrderContent(current, prev, next);
+        if (normalizeName(prev.customerName) !== normalizeName(next.customerName)) {
+          recordCustomer(db, next.customerName, next.serviceDate);
+        }
       }),
     deleteOrder: (id) => mutate((db) => void delete db.orders[id]),
     setPizzaStatuses: (orderId, pizzaIds, status) =>

@@ -48,7 +48,7 @@ export function PlanningBar() {
         {slots.map((slot) => {
           const quota = quotaFor(slot, settings, dayQuotas);
           const load = slotLoad(orders, slot);
-          const level = loadLevel(load.total, quota);
+          const level = loadLevel(load.busy, quota);
           const past = toMinutes(slot) + 10 <= nowMin;
           const cls = [
             'slot',
@@ -59,10 +59,13 @@ export function PlanningBar() {
           return (
             <button key={slot} className={cls} onClick={() => setEditing(slot)} data-testid={`slot-${slot}`}>
               <span className="slot-time">{slot}</span>
-              <span className="slot-count">
-                {load.total}/{quota}
+              <span className="slot-count" title="Places occupées / maximum">
+                {load.busy}/{quota}
               </span>
-              <span className="slot-sizes">{load.total > 0 ? `${load.G} G · ${load.P} P` : 'libre'}</span>
+              <span className="slot-sizes">
+                {load.total > 0 ? `${load.G} G · ${load.P} P` : 'libre'}
+                {load.ready > 0 && <span className="slot-ready"> · {load.ready}✓</span>}
+              </span>
             </button>
           );
         })}
@@ -80,8 +83,12 @@ export function PlanningBar() {
               <Stepper label="pizzas" value={editQuota} onChange={(n) => setQuota(n)} />
             </div>
             <p className="muted">
-              Déjà prévues : {editLoad.total} pizza(s) ({editLoad.G} grande(s), {editLoad.P} petite(s)). Maximum par
-              défaut : {settings.defaultQuota}.
+              Places occupées : {editLoad.busy} pizza(s) pas encore prête(s). Déjà prêtes : {editLoad.ready} (leur place
+              est libérée).
+            </p>
+            <p className="muted">
+              Récapitulatif du créneau : {editLoad.total} pizza(s), dont {editLoad.G} grande(s) et {editLoad.P}{' '}
+              petite(s). Maximum par défaut : {settings.defaultQuota}.
             </p>
             <div className="modal-actions">
               {dayQuotas[editing] !== undefined && (

@@ -53,6 +53,8 @@ Il y a deux niveaux de test :
 
 ### Planning, capacité et report sur le créneau suivant
 - [ ] Le bandeau du haut affiche `x/5` (toutes tailles) qui augmente quand on ajoute des pizzas, grandes ou petites.
+- [ ] Valider « Prête » sur une pizza → le créneau passe à `x−1/5` (place libérée) mais le récapitulatif
+      `G · P` ne change pas et affiche `· 1✓`. Une nouvelle commande peut reprendre cette place.
 - [ ] Mettre 4 pizzas sur un créneau, puis une commande de 3 pizzas sur le même créneau → message orange :
       1 pizza reste, 2 passent sur le créneau suivant, avec la nouvelle heure de retrait.
 - [ ] « Enregistrer (retrait …) » → la carte affiche la nouvelle heure en gros et « demandé … » à côté ; les pizzas
@@ -75,6 +77,8 @@ Il y a deux niveaux de test :
 - [ ] Les articles vendus sont listés avec quantité, prix unitaire et total (pizzas par taille, suppléments,
       boissons, kiosquitos, desserts).
 - [ ] Les boutons Midi / Soir ne gardent que les commandes de ce service.
+- [ ] Affichage « Par commande » : une ligne par commande ; toucher « Total » trie du plus grand au plus petit,
+      un second appui inverse ; trier aussi par client, heure, origine, payée.
 - [ ] « Télécharger le récapitulatif » → le fichier arrive dans Téléchargements et s'ouvre correctement dans
       Excel ou Google Sheets (accents, montants).
 - [ ] Choisir le jour d'hier → les ventes d'hier s'affichent (niveau B uniquement).
@@ -84,6 +88,12 @@ Il y a deux niveaux de test :
 - [ ] Attendre que l'heure soit passée → cadre **rouge clignotant** « RETARD +N min » et compteur « en retard »
       en haut de l'écran Service.
 - [ ] Quand toutes ses pizzas sont prêtes, l'alerte disparaît.
+
+### Fichier clients
+- [ ] Après une commande « Dupont », une nouvelle commande où l'on tape « dup » propose « Dupont » sous le champ ;
+      le toucher remplit le nom.
+- [ ] Les accents et majuscules ne gênent pas (« elo » trouve « Élodie »).
+- [ ] Réglages → Clients : le client apparaît avec son nombre de commandes ; la croix ✕ le retire de la liste.
 
 ### Réglages (⚙ côté Service)
 - [ ] Ajouter une pizza à la carte avec ses ingrédients → elle apparaît dans le formulaire, et ses ingrédients

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { withDefaults } from './domain/defaultSettings';
 import { localISODate, nowMinutes } from './domain/rules';
-import type { Role } from './domain/types';
+import type { Customer, Role } from './domain/types';
 import type { AuthApi, ConnectionState, DaySnapshot, Store } from './data/store';
 import { useNow } from './hooks/useNow';
 
@@ -28,6 +28,8 @@ export interface Kiosk {
   /** Minutes écoulées depuis minuit. */
   nowMin: number;
   connection: ConnectionState;
+  /** Fichier clients (vide sur la tablette Cuisine, qui n'y a pas accès). */
+  customers: Customer[];
   toast: (text: string, kind?: Toast['kind']) => void;
   /** Lance une écriture sans bloquer l'écran ; affiche un message si elle échoue. */
   run: (p: Promise<unknown>) => void;
@@ -50,12 +52,14 @@ export function KioskProvider(props: { store: Store; auth: AuthApi; role: Role; 
   const date = localISODate(now);
   const [day, setDay] = useState<DaySnapshot>(EMPTY_DAY);
   const [connection, setConnection] = useState<ConnectionState>('online');
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [confirmReq, setConfirmReq] = useState<ConfirmRequest | null>(null);
   const toastId = useRef(0);
 
   useEffect(() => store.subscribeDay(date, setDay), [store, date]);
   useEffect(() => store.subscribeConnection(setConnection), [store]);
+  useEffect(() => (role === 'service' ? store.subscribeCustomers(setCustomers) : undefined), [store, role]);
 
   const toast = useCallback((text: string, kind: Toast['kind'] = 'info') => {
     const id = ++toastId.current;
@@ -86,8 +90,8 @@ export function KioskProvider(props: { store: Store; auth: AuthApi; role: Role; 
   );
 
   const value = useMemo<Kiosk>(
-    () => ({ store, auth, role, date, day, now, nowMin: nowMinutes(now), connection, toast, run, confirm }),
-    [store, auth, role, date, day, now, connection, toast, run, confirm],
+    () => ({ store, auth, role, date, day, now, nowMin: nowMinutes(now), connection, customers, toast, run, confirm }),
+    [store, auth, role, date, day, now, connection, customers, toast, run, confirm],
   );
 
   const answer = (ok: boolean) => {
